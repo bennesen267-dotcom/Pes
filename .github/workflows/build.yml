@@ -42,6 +42,12 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
+      - name: Godot editor settings
+        run: |
+          mkdir -p ~/.config/godot
+          printf '%s\n' '[gd_resource type="EditorSettings" format=3]' '' '[resource]' "export/android/android_sdk_path = \"$ANDROID_HOME\"" "export/android/java_sdk_path = \"$JAVA_HOME\"" > ~/.config/godot/editor_settings-4.3.tres
+          cat ~/.config/godot/editor_settings-4.3.tres
+
       - name: Find project folder
         run: |
           F=$(find . -name project.godot -not -path "./.git/*" | head -1)
@@ -93,7 +99,7 @@ jobs:
         run: |
           cd "$PROJECT_DIR"
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/EliteFootball27.apk
+          godot --headless --verbose --path . --export-debug "Android" build/EliteFootball27.apk
 
       - uses: actions/upload-artifact@v4
         with:
