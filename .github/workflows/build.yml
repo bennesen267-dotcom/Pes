@@ -1,11 +1,10 @@
 
-name: Build Elite Football 27
+name: Elite Football 27 Android Build
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main, master]
 
 jobs:
   build:
@@ -14,6 +13,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Extract Game ZIP
+        run: |
+          mkdir -p extracted
+          unzip -q Elite_Football_27_Godot_Project.zip -d extracted
+          PROJECT_DIR=$(find extracted -name project.godot -printf '%h\n' | head -n 1)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Project found: $PROJECT_DIR"
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -27,14 +34,34 @@ jobs:
           version: 4.3.0
           use-dotnet: false
 
-      - name: Export Android APK
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
         run: |
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Install Godot Templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          curl -L https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -o templates.tpz
+          unzip -q templates.tpz -d templates
+          cp templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+
+      - name: Import Game
+        run: |
+          mkdir -p "$PROJECT_DIR/.godot"
+          godot --headless --editor --path "$PROJECT_DIR" --quit
+
+      - name: Build APK
+        run: |
+          cd "$PROJECT_DIR"
           mkdir -p build
-          godot --headless --editor --path . --quit
           godot --headless --path . --export-debug "Android" build/EliteFootball27.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Elite-Football-27-APK
-          path: build/EliteFootball27.apk
+          name: ELITE-FOOTBALL-27
+          path: extracted/elite_football_27/build/EliteFootball27.apk
+          if-no-files-found: error
